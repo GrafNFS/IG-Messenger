@@ -125,8 +125,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun encryptForUserDevices(content: MessageContent, targetUserId: String): List<DevicePayload> {
         val resp = NetworkClient.apiService.getKeysBundle(targetUserId)
         val devices = resp.body()?.devices ?: throw IllegalStateException("Keys not found for $targetUserId")
+        Log.d("ChatViewModel", "📋 Target devices: ${devices.map { "${it.deviceId} -> ${cryptoManager.deviceIdToInt(it.deviceId)}" }}")
         return devices.map { d ->
-            val devId = d.deviceId.toInt()
+            val devId = cryptoManager.deviceIdToInt(d.deviceId)
             val p = encryptWithLazySession(content, targetUserId, devId)
             DevicePayload(devId, p.type, p.data)
         }
@@ -141,7 +142,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 NetworkClient.apiService.getKeysBundle(m.userId).body()?.devices
             } catch (e: Exception) { null } ?: continue
             for (d in devices) {
-                val devId = d.deviceId.toInt()
+                val devId = cryptoManager.deviceIdToInt(d.deviceId)
                 val p = encryptWithLazySession(content, m.userId, devId)
                 out.add(GroupDevicePayload(m.userId, devId, p.type, p.data))
             }

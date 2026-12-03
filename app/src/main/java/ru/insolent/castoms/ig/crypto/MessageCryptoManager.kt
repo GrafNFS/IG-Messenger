@@ -117,6 +117,15 @@ class MessageCryptoManager(
         return IdentityKeyPair(identityKey, keyPair.privateKey)
     }
 
+    fun deviceIdToInt(deviceId: String): Int {
+        deviceId.toIntOrNull()?.let { return it }
+        var hash = 0
+        for (c in deviceId) {
+            hash = (hash * 31 + c.code) and 0x7FFFFFFF
+        }
+        return hash % 16383 + 1
+    }
+
     /**
      * Инициализация сессий со ВСЕМИ устройствами собеседника.
      * Bundle содержит per-device registrationId и (опционально) OTK.
@@ -124,7 +133,7 @@ class MessageCryptoManager(
     fun initializeSession(remoteUserId: String, bundle: DevicesBundleResponse) {
         for (device in bundle.devices) {
             try {
-                val remoteDeviceId = device.deviceId.toInt()
+                val remoteDeviceId = deviceIdToInt(device.deviceId)   // ← было device.deviceId.toInt()
                 val address = SignalProtocolAddress(remoteUserId, remoteDeviceId)
 
                 val identityKey = IdentityKey(Base64.decode(device.identityKey, Base64.NO_WRAP), 0)

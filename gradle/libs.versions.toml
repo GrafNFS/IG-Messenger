@@ -43,6 +43,8 @@ githubAmplitudaVersion = "2.3.1"
 githubAutoupdater = "1.0.1"
 firebaseBom = "34.19.0"
 firebaseMessagingKtx = "24.1.2"
+lazysodiumAndroid = "5.1.0"
+jna = "5.17.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -86,6 +88,8 @@ com-github-lincollincol-amplituda = { group = "com.github.lincollincol", name = 
 github-autoupdater = { group = "com.github.CSAbhiOnline", name = "AutoUpdater", version.ref = "githubAutoupdater" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging-ktx = { group = "com.google.firebase", name = "firebase-messaging-ktx", version.ref = "firebaseMessagingKtx" }
+lazysodium-android = { group = "com.goterl", name = "lazysodium-android", version.ref = "lazysodiumAndroid" }
+jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
