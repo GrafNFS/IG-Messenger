@@ -41,6 +41,8 @@ object SocketManager {
     // Срабатывает при каждом успешном (пере)подключении сокета
     var onConnected: (() -> Unit)? = null
 
+    var onSystemMessage: ((groupId: String, messageId: String, text: String, timestamp: Long) -> Unit)? = null
+
     // 🌟 Групповые сообщения: сервер присылает ЕГО entry (уже выбран по userId)
     var onGroupMessage: ((groupId: String, from: String, fromDeviceId: Int, payload: EncryptedPayload, messageId: String, timestamp: Long) -> Unit)? = null
 

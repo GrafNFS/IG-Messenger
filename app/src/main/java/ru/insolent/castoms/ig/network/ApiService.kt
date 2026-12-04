@@ -193,10 +193,12 @@ data class OneTimeKey(val keyId: Int, val publicKey: String)
 data class KeysUploadRequest(
     val deviceId: String,               // ← мульти-девайс
     val userId: String,
+    val preKey: String,
+    val preKeyId: Int,
     val identityKey: String,
-    val signedPreKeyId: Int,
+   /* val signedPreKeyId: Int,
     val signedPreKeyPublic: String,
-    val signedPreKeySig: String,
+    val signedPreKeySig: String,*/
     val oneTimeKeys: List<OneTimeKey>,
     val registrationId: Int
 )
@@ -221,6 +223,7 @@ data class DeviceKeysBundle(
     val deviceId: String,
     val identityKey: String,
     val signedPreKeyId: Int,
+    val preKey: String,
     val signedPreKeyPublic: String,
     val signedPreKeySig: String,
     val registrationId: Int,

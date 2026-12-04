@@ -12,7 +12,6 @@ class SimpleCryptoManager {
     private val random = SecureRandom()
 
     fun generateIdentityKeyPair(): KeyPair = sodium.cryptoBoxKeypair()
-
     fun generatePreKey(): KeyPair = sodium.cryptoBoxKeypair()
 
     fun computeSharedSecret(myPrivateKey: ByteArray, theirPublicKey: ByteArray): ByteArray {

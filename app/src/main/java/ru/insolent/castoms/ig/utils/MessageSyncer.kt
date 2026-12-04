@@ -30,7 +30,7 @@ object MessageSyncer {
      */
     suspend fun syncChat(
         context: Context,
-        cryptoManager: MessageCryptoManager,
+        cryptoManager: MessageCryptoManager?,
         messageManager: MessageManager,
         chatId: String,
         myId: String,
@@ -85,7 +85,7 @@ object MessageSyncer {
                     // 🌟 Мульти-девайс контейнер: { fromDeviceId, payloads: [...] }.
                     //    Группа: entries {userId, deviceId}; личка: entries {deviceId}.
                     var isGroupMsg = false
-                    val myDeviceId = cryptoManager.localDeviceId
+                    val myDeviceId = cryptoManager?.localDeviceId
                     val payload: EncryptedPayload? = run {
                         val obj = com.google.gson.JsonParser.parseString(payloadJson).asJsonObject
                         if (obj.has("payloads")) {
@@ -116,7 +116,7 @@ object MessageSyncer {
 
                     // Дешифруем сессией с (отправитель, ЕГО устройство)
                     val fromDeviceId = payloadObj0?.get("fromDeviceId")?.asString?.toIntOrNull() ?: 1
-                    val messageContent = decryptWithLazyInit(cryptoManager, payload!!, senderId, fromDeviceId)
+                    val messageContent = decryptWithLazyInit(cryptoManager!!, payload!!, senderId, fromDeviceId)
 
                     val attachments = messageContent.attachments
                     val messageType = when {

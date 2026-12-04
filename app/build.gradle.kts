@@ -68,9 +68,11 @@ dependencies {
     implementation(libs.com.github.lincollincol.amplituda)
     implementation(libs.firebase.bom)
     implementation(libs.firebase.messaging.ktx)
-    implementation(libs.jna)
     implementation(libs.jsoup)
-    implementation(libs.lazysodium.android)
+    implementation("com.goterl:lazysodium-android:5.1.0") {
+        exclude(group = "net.java.dev.jna", module = "jna")  // ← исключаем встроенную JNA
+    }
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
     implementation(libs.lightcompressor)
     implementation(libs.massoudss.waveformseekbar)
     implementation(libs.room.ktx)
