@@ -55,7 +55,7 @@ interface ApiService {
     suspend fun getKeysBundle(@Path("userId") userId: String): Response<DevicesBundleResponse>
 
     @GET("api/keys/{userId}/identity")
-    suspend fun getIdentityKey(@Path("userId") userId: String): Response<IdentityKeyResponse>
+    suspend fun getIdentityKey(@Path("userId") userId: String, @Query("deviceId") deviceId: String? = null): Response<IdentityKeyResponse>
 
     @GET("api/keys/count/remaining")
     suspend fun getRemainingPreKeys(@Query("deviceId") deviceId: String? = null): Response<RemainingKeysResponse>

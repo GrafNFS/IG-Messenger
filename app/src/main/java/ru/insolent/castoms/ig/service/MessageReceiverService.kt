@@ -77,12 +77,12 @@ class MessageReceiverService : Service() {
 
         // Входящие личные сообщения
         SocketManager.onMessageReceived = { from, fromDeviceId, payload, messageId, timestamp ->
-            serviceScope.launch { handleIncomingMessage(from, payload, messageId, timestamp) }
+            serviceScope.launch { handleIncomingMessage(from, fromDeviceId, payload, messageId, timestamp) }
         }
 
         // Групповые сообщения
         SocketManager.onGroupMessage = { groupId, from, fromDeviceId, payload, messageId, timestamp ->
-            serviceScope.launch { handleGroupMessage(groupId, from, payload, messageId, timestamp) }
+            serviceScope.launch { handleGroupMessage(groupId, from, fromDeviceId, payload, messageId, timestamp) }
         }
 
         // Системные сообщения
@@ -113,7 +113,7 @@ class MessageReceiverService : Service() {
         SocketManager.onMessageAction = { from, fromDeviceId, payload, targetMessageId ->
             serviceScope.launch {
                 try {
-                    val actionContent = decryptLibSodium(payload.data, from)
+                    val actionContent = decryptLibSodium(payload.data, from, fromDeviceId)
                     if (targetMessageId != null && actionContent.action != null) {
                         when (actionContent.action) {
                             "edit" -> messageManager.updateMessageText(targetMessageId, actionContent.text)
@@ -131,27 +131,35 @@ class MessageReceiverService : Service() {
      * Дешифрование libsodium сообщения.
      * Используем наш preKey private + identity key отправителя.
      */
-    private suspend fun decryptLibSodium(encryptedData: String, fromUserId: String): MessageContent {
+    private suspend fun decryptLibSodium(encryptedData: String, fromUserId: String, fromDeviceId: String): MessageContent {
         // Получаем identity key отправителя
-        val resp = NetworkClient.apiService.getIdentityKey(fromUserId)
+        val resp = NetworkClient.apiService.getIdentityKey(fromUserId, fromDeviceId)
         val theirIdentityKeyB64 = resp.body()?.identityKey
             ?: throw IllegalStateException("Sender identity key not found")
         val theirIdentityKey = Base64.decode(theirIdentityKeyB64, Base64.NO_WRAP)
 
-        // Наш preKey private (keyId=1, используем первый)
+        // Наш preKey private
         val myPreKeyPrivate = keyStorage.getPreKeyPrivate(1)
 
-        // Shared secret = X25519(ourPreKeyPrivate, theirIdentityPublic)
+        // Shared secret
         val sharedSecret = simpleCrypto.computeSharedSecret(myPreKeyPrivate, theirIdentityKey)
+
+        // ЛОГ: проверь, что ключи правильные
+        Log.d("Decrypt", "theirIdentityKey: ${theirIdentityKeyB64.take(20)}...")
+        Log.d("Decrypt", "myPreKeyPrivate: ${Base64.encodeToString(myPreKeyPrivate, Base64.NO_WRAP).take(20)}...")
+        Log.d("Decrypt", "sharedSecret: ${Base64.encodeToString(sharedSecret, Base64.NO_WRAP).take(20)}...")
+        Log.d("Decrypt", "encryptedData: ${encryptedData.take(50)}...")
 
         // Дешифруем
         val plaintext = simpleCrypto.decrypt(sharedSecret, encryptedData)
+        Log.d("Decrypt", "plaintext: ${plaintext.take(50)}...")
+
         return MessageContent.fromJson(plaintext)
     }
 
-    private suspend fun handleIncomingMessage(from: String, payload: EncryptedPayload, messageId: String, timestamp: Long) {
+    private suspend fun handleIncomingMessage(from: String, fromDeviceId: String, payload: EncryptedPayload, messageId: String, timestamp: Long) {
         try {
-            val messageContent = decryptLibSodium(payload.data, from)
+            val messageContent = decryptLibSodium(payload.data, from, fromDeviceId)
             val attachments = messageContent.attachments
 
             val messageType = when {
@@ -222,9 +230,9 @@ class MessageReceiverService : Service() {
         }
     }
 
-    private suspend fun handleGroupMessage(groupId: String, from: String, payload: EncryptedPayload, messageId: String, timestamp: Long) {
+    private suspend fun handleGroupMessage(groupId: String, from: String, fromDeviceId: String, payload: EncryptedPayload, messageId: String, timestamp: Long) {
         try {
-            val messageContent = decryptLibSodium(payload.data, from)
+            val messageContent = decryptLibSodium(payload.data, from, fromDeviceId)
             val attachments = messageContent.attachments
 
             val messageType = when {

@@ -113,10 +113,19 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val encrypted = simpleCrypto.encrypt(sharedSecret, plaintext)
 
         return DevicePayload(
-            deviceId = device.deviceId.toIntOrNull() ?: 1,
+            deviceId = deviceIdToInt(device.deviceId),
             type = 1, // libsodium
             data = encrypted
         )
+    }
+
+    fun deviceIdToInt(deviceId: String): Int {
+        deviceId.toIntOrNull()?.let { return it }
+        var hash = 0
+        for (c in deviceId) {
+            hash = (hash * 31 + c.code) and 0x7FFFFFFF
+        }
+        return hash % 16383 + 1
     }
 
     /**
@@ -125,7 +134,18 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun encryptForUser(content: MessageContent, targetUserId: String): List<DevicePayload> {
         val resp = NetworkClient.apiService.getKeysBundle(targetUserId)
         val devices = resp.body()?.devices ?: throw IllegalStateException("Keys not found for $targetUserId")
-        return devices.map { encryptForDevice(content, targetUserId, it) }
+
+        Log.d("ChatViewModel", "Devices for $targetUserId: ${devices.map { "${it.deviceId} -> ${deviceIdToInt(it.deviceId)}" }}")
+
+        return devices.map { device ->
+            val payload = encryptForDevice(content, targetUserId, device)
+            // ПРОВЕРЬ: здесь deviceId должен быть ХЭШ от device.deviceId
+            DevicePayload(
+                deviceId = deviceIdToInt(device.deviceId), // ← должно быть 7187 для веба
+                type = 1,
+                data = payload.data
+            )
+        }
     }
 
     /**

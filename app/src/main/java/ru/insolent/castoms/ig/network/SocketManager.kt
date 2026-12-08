@@ -25,7 +25,7 @@ object SocketManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Слушатель для входящих сообщений
-    var onMessageReceived: ((from: String, fromDeviceId: Int, payload: EncryptedPayload, messageId: String, timestamp: Long) -> Unit)? = null
+    var onMessageReceived: ((from: String, fromDeviceId: String, payload: EncryptedPayload, messageId: String, timestamp: Long) -> Unit)? = null
 
     // Слушатель для подтверждения прочтения (две галочки)
     var onMessageRead: ((messageId: String, readBy: String) -> Unit)? = null
@@ -33,7 +33,7 @@ object SocketManager {
     var onUserStatusChanged: ((userId: String, isOnline: Boolean) -> Unit)? = null
     var onTypingIndicator: ((userId: String, chatId: String, isTyping: Boolean) -> Unit)? = null
     // Слушатель действий (редактирование/удаление)
-    var onMessageAction: ((from: String, fromDeviceId: Int, payload: EncryptedPayload, targetMessageId: String?) -> Unit)? = null
+    var onMessageAction: ((from: String, fromDeviceId: String, payload: EncryptedPayload, targetMessageId: String?) -> Unit)? = null
 
     // Слушатель для оффлайн-доставки
     var onOfflineMessageReceived: ((count: Int) -> Unit)? = null
@@ -44,7 +44,7 @@ object SocketManager {
     var onSystemMessage: ((groupId: String, messageId: String, text: String, timestamp: Long) -> Unit)? = null
 
     // 🌟 Групповые сообщения: сервер присылает ЕГО entry (уже выбран по userId)
-    var onGroupMessage: ((groupId: String, from: String, fromDeviceId: Int, payload: EncryptedPayload, messageId: String, timestamp: Long) -> Unit)? = null
+    var onGroupMessage: ((groupId: String, from: String, fromDeviceId: String, payload: EncryptedPayload, messageId: String, timestamp: Long) -> Unit)? = null
 
     // 🌟 Тайпинг в группах
     var onGroupTyping: ((groupId: String, userId: String, isTyping: Boolean) -> Unit)? = null
@@ -114,7 +114,7 @@ object SocketManager {
             socket?.on("private_message") { args ->
                 val data = args[0] as JSONObject
                 val from = data.getString("from")
-                val fromDeviceId = data.optString("fromDeviceId", "1").toInt()
+                val fromDeviceId = data.optString("fromDeviceId", "1")
                 val payloadJson = data.getJSONObject("payload")
 
                 val messageId = data.optString("messageId", "")
@@ -136,7 +136,7 @@ object SocketManager {
                 val data = args[0] as JSONObject
                 val groupId = data.getString("groupId")
                 val from = data.getString("from")
-                val fromDeviceId = data.optString("fromDeviceId", "1").toInt()
+                val fromDeviceId = data.optString("fromDeviceId", "1")
                 val payloadJson = data.getJSONObject("payload")
                 val messageId = data.optString("messageId", "")
                 val timestamp = data.optLong("timestamp", System.currentTimeMillis())
@@ -205,7 +205,7 @@ object SocketManager {
             socket?.on("message_action") { args ->
                 val json = JSONObject(args[0].toString())
                 val from = json.getString("from")
-                val fromDeviceId = json.optString("fromDeviceId", "1").toInt()
+                val fromDeviceId = json.optString("fromDeviceId", "1")
                 val payloadJson = json.getJSONObject("payload")
                 val targetId = json.optString("messageId", null)
 
@@ -322,6 +322,16 @@ object SocketManager {
         socket?.emit("delivery_receipt", data)
         Log.d(TAG, "📤 Emitted delivery_receipt for $messageId")
         return true
+    }
+
+    private fun deviceIdToInt(deviceId: String): Int {
+        val n = deviceId.toIntOrNull()
+        if (n != null) return n
+        var hash = 0
+        for (c in deviceId) {
+            hash = (hash * 31 + c.code) and 0x7FFFFFFF
+        }
+        return hash % 16383 + 1
     }
 
     fun sendReadReceipt(chatId: String, messageId: String): Boolean {
